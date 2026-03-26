@@ -4,23 +4,35 @@ function buildDatosTexto(datos: DatosManualesInstagram): string {
   const lineas: string[] = [];
   if (datos.seguidoresND) lineas.push('- Seguidores: N/D (excluir del cálculo)');
   else if (datos.seguidores != null) lineas.push(`- Seguidores: ${datos.seguidores}`);
+  else lineas.push('- Seguidores: no informado');
   if (datos.postsND) lineas.push('- Posts últimos 90 días: N/D (excluir del cálculo)');
   else if (datos.postsUltimos90Dias != null) lineas.push(`- Posts últimos 90 días: ${datos.postsUltimos90Dias}`);
-  if (datos.engagementRateND) lineas.push('- Tasa de engagement: N/D (excluir del cálculo)');
-  else if (datos.engagementRate != null) lineas.push(`- Tasa de engagement: ${datos.engagementRate}%`);
-  return lineas.length > 0 ? lineas.join('\n') : 'Sin datos manuales provistos.';
+  if (datos.engagementRateND) lineas.push('- Engagement rate: N/D (excluir del cálculo)');
+  else if (datos.engagementRate != null) lineas.push(`- Engagement rate: ${datos.engagementRate}%`);
+  return lineas.join('\n') || 'Sin datos manuales provistos.';
 }
 
-export function buildInstagramPrompt(url: string, datos: DatosManualesInstagram): string {
+export function buildInstagramPrompt(url: string, nombreEmpresa: string, datos: DatosManualesInstagram): string {
+  // Extract username from URL
+  const usernameMatch = url.match(/instagram\.com\/([^/?]+)/);
+  const username = usernameMatch ? usernameMatch[1] : nombreEmpresa;
+
   return `Sos un analista experto en presencia digital para agencias de publicidad y empresas de comunicación en América Latina.
 
-TAREA: Analizá el perfil de Instagram accesible en: ${url}
+TAREA: Evaluá el perfil de Instagram de la empresa.
 
-INSTRUCCIÓN CRÍTICA: Analizá únicamente lo que es visible públicamente. No inventar datos.
+IMPORTANTE: No podés acceder a URLs directamente. Hacé tu análisis basándote en:
+1. Los datos manuales provistos por el usuario (son datos reales)
+2. Tu conocimiento general sobre perfiles de Instagram de agencias de comunicación LATAM
+3. El username del perfil como señal de alineación de marca
+4. Para campos sin datos: score conservador (2.00-2.50) y fuente "estimado"
 
-Los benchmarks están calibrados para cuentas de agencias de publicidad en América Latina.
+PERFIL A ANALIZAR:
+- URL: ${url}
+- Username: @${username}
+- Empresa: ${nombreEmpresa}
 
-DATOS MANUALES:
+DATOS PROVISTOS POR EL USUARIO:
 ${buildDatosTexto(datos)}
 
 BENCHMARKS:
@@ -35,10 +47,10 @@ DIMENSIÓN 1: Perfil & Setup (20%)
 - P2: Bio: claridad + CTA + keywords relevantes
 - P3: Link en bio presente y activo
 - P4: Highlights organizados y con nombre
-- P5: Username alineado con la marca
+- P5: Username alineado con la marca (analizá @${username})
 
 DIMENSIÓN 2: Audiencia (18%)
-- P6: Seguidores (usar benchmark)
+- P6: Seguidores (usar dato manual si disponible)
 - P7: Ratio seguidores/seguidos (señal de crecimiento orgánico)
 
 DIMENSIÓN 3: Actividad & Consistencia (27%)
@@ -61,7 +73,7 @@ Respondé ÚNICAMENTE con JSON (sin markdown):
 
 {
   "parametros": [
-    { "id": "P1", "nombre": "nombre", "dimension": "dimensión", "score": 0.00, "fuente": "analizado", "observacion": "observación" }
+    { "id": "P1", "nombre": "nombre", "dimension": "dimensión", "score": 0.00, "fuente": "estimado", "observacion": "observación" }
   ],
   "dimensiones": [
     { "nombre": "Perfil & Setup", "score": 0.00, "peso": 0.20 },

@@ -8,6 +8,7 @@ import { buildInstagramPrompt } from '../prompts/instagramPrompt';
 import { buildResumenEjecutivoPrompt } from '../prompts/presenciaMediaPrompt';
 import { calcularDPI } from '../scoring/scoreCombinado';
 import { contarParametrosConfirmados } from '../scoring/scoringHelpers';
+import { fetchWebsiteContent } from './webFetchService';
 
 type SetProgresoFn = (updater: (prev: ProgresoAnalisis) => ProgresoAnalisis) => void;
 type SetMensajePortalFn = (msg: string) => void;
@@ -58,11 +59,12 @@ export async function ejecutarAnalisisCompleto(
     setProgreso(prev => ({ ...prev, [canal]: estado }));
   };
 
-  // Canal 1 — Website
+  // Canal 1 — Website (fetch real content first)
   updateEstado('website', 'analizando');
   let website: Canal;
   try {
-    const prompt = buildWebsitePrompt(datos.empresa.urlWebsite);
+    const contenido = await fetchWebsiteContent(datos.empresa.urlWebsite);
+    const prompt = buildWebsitePrompt(datos.empresa.urlWebsite, contenido);
     const analisis = await analizarCanal(prompt);
     website = parseCanal(analisis, 'Website');
     updateEstado('website', 'completado');
@@ -75,7 +77,12 @@ export async function ejecutarAnalisisCompleto(
   updateEstado('linkedinCEO', 'analizando');
   let linkedinCEO: Canal;
   try {
-    const prompt = buildLinkedInCeoPrompt(datos.empresa.urlLinkedInCEO, datos.datosManualCEO);
+    const prompt = buildLinkedInCeoPrompt(
+      datos.empresa.urlLinkedInCEO,
+      datos.empresa.nombreCEO,
+      datos.empresa.nombreEmpresa,
+      datos.datosManualCEO
+    );
     const analisis = await analizarCanal(prompt);
     linkedinCEO = parseCanal(analisis, 'LinkedIn CEO');
     updateEstado('linkedinCEO', 'completado');
@@ -88,7 +95,11 @@ export async function ejecutarAnalisisCompleto(
   updateEstado('linkedinEmpresa', 'analizando');
   let linkedinEmpresa: Canal;
   try {
-    const prompt = buildLinkedInEmpresaPrompt(datos.empresa.urlLinkedInEmpresa, datos.datosManualEmpresa);
+    const prompt = buildLinkedInEmpresaPrompt(
+      datos.empresa.urlLinkedInEmpresa,
+      datos.empresa.nombreEmpresa,
+      datos.datosManualEmpresa
+    );
     const analisis = await analizarCanal(prompt);
     linkedinEmpresa = parseCanal(analisis, 'LinkedIn Empresa');
     updateEstado('linkedinEmpresa', 'completado');
@@ -101,7 +112,7 @@ export async function ejecutarAnalisisCompleto(
   updateEstado('instagram', 'analizando');
   let instagram: Canal;
   try {
-    const prompt = buildInstagramPrompt(datos.empresa.urlInstagram, datos.datosManualInstagram);
+    const prompt = buildInstagramPrompt(datos.empresa.urlInstagram, datos.empresa.nombreEmpresa, datos.datosManualInstagram);
     const analisis = await analizarCanal(prompt);
     instagram = parseCanal(analisis, 'Instagram');
     updateEstado('instagram', 'completado');
